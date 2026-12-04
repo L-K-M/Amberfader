@@ -6,7 +6,9 @@
 # sandbox (a sub-sandbox started by the Flatpak portal). The PySide6 pip
 # wheels cannot do that: Flatpak denies the user namespaces their sandbox
 # needs. Keep runtime-version and base-version on the same Qt branch. The
-# BaseApp's PySide6 follows Flathub, not uv.lock; CI self-tests the bundle.
+# BaseApp follows Flathub, not uv.lock. The build verifies its 6.11.3
+# PySide and Qt WebEngine sources; CI tests the installed bundle against
+# the current runtime. Keep these in sync when updating the BaseApp.
 id: ch.lkmc.amberfader
 runtime: org.kde.Platform
 runtime-version: '6.11'
