@@ -69,6 +69,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The empty-cover placeholder stays crisp in large cover apertures instead of
   blurring.
 
+## [0.4.1] - 2026-12-04
+
+### Fixed
+
+- The Flatpak starts with the current KDE 6.11 runtime. PySide and Qt
+  WebEngine match Qt 6.11.3, and import errors now show their underlying
+  cause and Flatpak-specific guidance.
+
+### Changed
+
+- Linux and macOS packages include third-party license notices and source
+  information.
+
 ## [0.2.0] - 2026-10-06
 
 ### Changed
