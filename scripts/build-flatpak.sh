@@ -49,10 +49,11 @@ cp "$WHEEL" "$SRC/wheels/"
 # so it runs on the runtime's version.
 uv export --frozen --no-dev --no-hashes --no-emit-project --format requirements-txt |
   grep -viE '^(pyside6|shiboken6)' > "$SRC/requirements.txt"
+ARCH="$(flatpak --default-arch)"
 uv tool run --python "$PYTHON_VERSION" pip download --quiet --only-binary=:all: --no-deps \
   --python-version "$PYTHON_VERSION" --implementation cp \
-  --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
-  --platform manylinux2014_x86_64 \
+  --platform "manylinux_2_28_$ARCH" --platform "manylinux_2_17_$ARCH" \
+  --platform "manylinux2014_$ARCH" \
   --dest "$SRC/wheels" -r "$SRC/requirements.txt"
 
 cp packaging/linux/"$APP_ID".desktop "$SRC/"
@@ -86,12 +87,12 @@ python3 -I scripts/flatpak-sources.py "$BUILD/files" --app Amberfader --out "$DO
 # The BaseApps' recorded manifests keep no git tags: flatpak-builder stores
 # each tag as "commit" with the tag object's id: the unpeeled line of
 # `git ls-remote <url> refs/tags/<tag>`, not the peeled ^{} commit the TOML
-# names. These are qtwebengine and qtwebview v6.11.1, pyside-setup v6.11.2
-# and snappy 1.2.2 (a lightweight tag, so the two ids are the same).
-for pin in "qtwebengine.git commit 7aa0d2a34896cfbe88ce0e9ea69bb4e943e1c998" \
-    "qtwebview.git commit be41cd167b81b04eaeab943af17885935471b590" \
-    "pyside-setup.git commit bd13ae01c34bd018aa53f29b6044043a255cf9e0" \
-    "snappy.git commit 6af9287fbdb913f0794d0148c6aa43b58e63c8e3" \
+# names. These are qtwebengine and qtwebview v6.11.3, pyside-setup v6.11.3
+# and snappy 1.3.1 (a lightweight tag, so the two ids are the same).
+for pin in "qtwebengine.git commit 7d6711376b6ebbbb48ffa4aed1732eba892be01d" \
+    "qtwebview.git commit 04e0d18b127787b8cbc968b319e89f10f958e033" \
+    "pyside-setup.git commit d03d006d7b1db58074ca9cae26356376788a769e" \
+    "snappy.git commit 9c28114a38866f6deeaa826db918293bc28ae410" \
     krb5-1.22.2.tar.gz libevent-2.1.13-stable.tar.gz zlib-1.3.2.tar.gz \
     pciutils-3.15.0.tar.gz re2-2025-11-05.tar.gz; do
   grep -qF "$pin" "$DOC/SOURCES.txt" || {

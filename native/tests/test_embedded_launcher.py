@@ -74,3 +74,23 @@ def test_macos_refuses_a_file_in_place_of_the_folder(macos):
 
     with pytest.raises(RuntimeError, match="not a directory owned by you"):
         launcher.default_socket_path()
+
+
+@pytest.mark.parametrize("flatpak", [False, True])
+def test_qt_import_error_reports_cause_and_installation_guidance(monkeypatch, capsys, flatpak):
+    import builtins
+
+    original_import = builtins.__import__
+
+    def fail_qt(name, *args, **kwargs):
+        if name == "PySide6":
+            raise ImportError("undefined symbol: QtPrivate_6_11_2")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_qt)
+    monkeypatch.setattr(launcher.Path, "is_file", lambda self: flatpak)
+
+    assert launcher.main([]) == 2
+    error = capsys.readouterr().err
+    assert "undefined symbol: QtPrivate_6_11_2" in error
+    assert ("flatpak update" if flatpak else "uv sync") in error

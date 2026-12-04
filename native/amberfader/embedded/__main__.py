@@ -19,6 +19,7 @@ from ..settings import default_settings_path
 from ..transport.paths import runtime_socket_dir
 from .history import default_history_path
 
+FLATPAK_INFO = Path("/.flatpak-info")
 EMBEDDED_SOCKET_NAME = "embedded.sock"
 # Python runs signal handlers only between bytecodes; a short timer gives it
 # that chance while Qt's event loop blocks in C++.
@@ -87,11 +88,13 @@ def main(argv: list[str] | None = None) -> int:
     # QtWebEngineWidgets must be imported before the QApplication exists.
     try:
         from PySide6 import QtWebEngineWidgets  # noqa: F401
-    except ImportError:
-        print(
-            "amberfader: QtWebEngine is not installed. Run: uv sync",
-            file=sys.stderr,
+    except ImportError as exc:
+        guidance = (
+            "Run flatpak update, or reinstall Amberfader if the problem persists."
+            if FLATPAK_INFO.is_file()
+            else "Reinstall Amberfader's dependencies (for a checkout, run: uv sync)."
         )
+        print(f"amberfader: Could not import QtWebEngine: {exc}\n{guidance}", file=sys.stderr)
         return 2
 
     # The scripted test page keeps its recent searches (and the self-test its

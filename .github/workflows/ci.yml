@@ -435,6 +435,9 @@ jobs:
           grep -q 'io.qt.qtwebengine.BaseApp' "$doc/SOURCES.txt"
           grep -q '<project_license>Unlicense</project_license>' "$app/share/metainfo/ch.lkmc.amberfader.metainfo.xml"
 
+      - name: Import Qt bindings in the installed Flatpak
+        run: flatpak run --command=python3 ch.lkmc.amberfader -c "from PySide6 import QtCore, QtWebEngineWidgets; print(QtCore.qVersion())"
+
       # Chromium's renderers run in a sub-sandbox that the Flatpak portal
       # starts, which needs a session bus, as every desktop session has.
       - name: Self-test the installed Flatpak
