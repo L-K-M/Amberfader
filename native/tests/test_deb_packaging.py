@@ -37,12 +37,24 @@ function /usr/bin/python3 {
 python3() { printf '%s\\n' ambient-python "$@" > "$AF_TEST_INSTALL_LOG"; }
 uv() {
   printf '%s\\n' "$*" >> "$AF_TEST_UV_LOG"
-  [[ "$1" == export ]] && return
+  if [[ "$1" == export ]]; then
+    printf '%s\\n' 'referencing==0.37.0 \\' '    --hash=sha256:aa' \
+      'rpds-py==2026.6.3 \\' '    --hash=sha256:bb \\' '    --hash=sha256:cc' \
+      '    # via referencing' 'typing-extensions==4.16.0 \\' '    --hash=sha256:dd' \
+      > "${!#}"
+    return
+  fi
   printf '%s\\n' uv "$@" > "$AF_TEST_INSTALL_LOG"
+  local target version="$AF_TEST_SYSTEM_VERSION"
+  while [[ $# -gt 0 ]]; do
+    [[ "$1" == --target ]] && target="$2"
+    [[ "$1" == --python-version ]] && version="$2"
+    shift
+  done
+  mkdir -p "$target/PySide6" "$target/rpds"
+  touch "$target/rpds/rpds.cpython-${version/./}-x86_64-linux-gnu.so"
   # Installer caches can hand out owner-only files, as uv's did in a dev box.
-  local target
-  while [[ $# -gt 0 ]]; do [[ "$1" == --target ]] && target="$2"; shift; done
-  mkdir -p "$target/PySide6" && install -m 640 /dev/null "$target/PySide6/__init__.py"
+  install -m 640 /dev/null "$target/PySide6/__init__.py"
 }
 command() {
   if [[ "$1" == -v && "$2" == uv ]]; then
@@ -73,7 +85,7 @@ def run_builder(root, env):
 
 @pytest.mark.parametrize("backend", ["uv", "pip"])
 @pytest.mark.parametrize("minor", [11, 12, 13])
-def test_deb_installs_for_launcher_interpreter_and_declares_its_abi(
+def test_deb_installs_for_launcher_interpreter_and_declares_its_versions(
     build_environment, backend, minor,
 ):
     root, env = build_environment
@@ -83,8 +95,9 @@ def test_deb_installs_for_launcher_interpreter_and_declares_its_abi(
 
     stage = root / "dist/deb/stage"
     control = (stage / "DEBIAN/control").read_text()
+    newest = 15 if backend == "uv" else minor
     assert (
-        f"Depends: python3 (>= 3.{minor}), python3 (<< 3.{minor + 1}~), libdbus-1-3, "
+        f"Depends: python3 (>= 3.{minor}), python3 (<< 3.{newest + 1}~), libdbus-1-3, "
         in control
     )
 
@@ -94,7 +107,20 @@ def test_deb_installs_for_launcher_interpreter_and_declares_its_abi(
         calls = Path(env["AF_TEST_UV_LOG"]).read_text().splitlines()
         assert calls[0].startswith("export --quiet --frozen --no-dev --no-emit-project ")
         assert "--require-hashes -r dist/deb/requirements.txt" in calls[1]
-        assert calls[2].endswith(" --no-deps .")
+        assert calls[-1].endswith(" --no-deps .")
+        # Later Python versions need only rpds-py's module, also hash-checked.
+        later = [f"3.{version}" for version in range(minor + 1, newest + 1)]
+        assert len(calls[2:-1]) == len(later)
+        for call, version in zip(calls[2:-1], later, strict=True):
+            assert f" --python-version {version} " in call
+            assert "--only-binary :all: --no-deps --require-hashes -r dist/deb/rpds-py.txt" in call
+        assert (root / "dist/deb/rpds-py.txt").read_text() == (
+            "rpds-py==2026.6.3 \\\n    --hash=sha256:bb \\\n    --hash=sha256:cc\n"
+        )
+        modules = {path.name for path in (stage / "opt/amberfader/lib/rpds").iterdir()}
+        assert modules == {
+            f"rpds.cpython-3{version}-x86_64-linux-gnu.so" for version in range(minor, newest + 1)
+        }
         assert invocation[0] == "uv"
         assert "--python" in invocation
         assert invocation[invocation.index("--python") + 1] == "/usr/bin/python3"
@@ -234,9 +260,11 @@ def test_flatpak_permission_guard_rejects_unrelated_owned_bus_names(tmp_path, mo
     [
         ("3.12", True),
         ("3.12.3-1", True),
-        ("3.13~a1-1", False),
-        ("3.13~rc1-1", False),
-        ("3.13", False),
+        ("3.13.5-1", True),
+        ("3.15.3-1", True),
+        ("3.16~a1-1", False),
+        ("3.16~rc1-1", False),
+        ("3.16", False),
         ("3.11", False),
     ],
 )

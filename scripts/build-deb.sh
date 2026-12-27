@@ -10,9 +10,9 @@
 #   /usr/share/icons/hicolor/<n>x<n>/apps/ch.lkmc.amberfader.png (scripts/render_icons.py)
 #   /usr/share/doc/amberfader/        copyright (DEP-5), Third-Party-Notices.txt,
 #                                     Rust-Licenses.html, SOURCES.txt
-# Depends: the launcher's Python ABI, libdbus for native menus, and the system
-# libraries Qt WebEngine links against. PySide6, including Qt WebEngine,
-# arrives inside the pip --target tree.
+# Depends: the Python versions the tree has modules for, libdbus for native
+# menus, and the system libraries Qt WebEngine links against. PySide6,
+# including Qt WebEngine, arrives inside the pip --target tree.
 #
 # Usage: scripts/build-deb.sh <version> <dist-dir>
 # Build the page scripts first (npm run build); the wheel build refuses to
@@ -32,8 +32,10 @@ if (( PYTHON_MAJOR < 3 || (PYTHON_MAJOR == 3 && PYTHON_MINOR < 11) )); then
   echo "error: $BUILD_PYTHON must be Python 3.11 or newer (found $PYTHON_VERSION)" >&2
   exit 1
 fi
-# Debian sorts a prerelease before its stable version; exclude that ABI too.
-NEXT_PYTHON_VERSION="$PYTHON_MAJOR.$((PYTHON_MINOR + 1))~"
+# The newest Python the package runs on. PySide6 uses the stable ABI, which
+# later versions keep. rpds-py is the only bundled package with a compiled
+# module per Python version; uv.lock has its wheels up to this one.
+LAST_PYTHON_MINOR=15
 
 echo "-- staging .deb tree (version $VERSION, arch $ARCH)"
 rm -rf "$DIST/deb"
@@ -42,18 +44,31 @@ mkdir -p "$LIB" "$STAGE/usr/bin" "$STAGE/etc/apparmor.d" \
   "$STAGE/DEBIAN"
 
 # Resolve native wheels for the launcher's interpreter, not an active venv.
-# The dependency interval below keeps its CPython ABI on the same minor.
 # With uv, install the versions uv.lock pins (hash-checked), as the Flatpak
 # and the macOS app do; the bundled notices are checked for exactly those.
+# uv can also fetch rpds-py's modules for later Python versions, so that one
+# package installs on newer distributions. pip only serves the build machine's.
 if command -v uv >/dev/null 2>&1; then
   uv export --quiet --frozen --no-dev --no-emit-project --format requirements-txt \
     --output-file "$DIST/deb/requirements.txt"
   uv pip install --quiet --python "$BUILD_PYTHON" --target "$LIB" \
     --require-hashes -r "$DIST/deb/requirements.txt"
+  awk '/^rpds-py==/ { found = 1 } found { print; if (!/\\$/) exit }' \
+    "$DIST/deb/requirements.txt" > "$DIST/deb/rpds-py.txt"
+  for ((minor = PYTHON_MINOR + 1; minor <= LAST_PYTHON_MINOR; minor++)); do
+    abi="cpython-3$minor"
+    uv pip install --quiet --python "$BUILD_PYTHON" --python-version "3.$minor" \
+      --target "$DIST/deb/$abi" --only-binary :all: --no-deps \
+      --require-hashes -r "$DIST/deb/rpds-py.txt"
+    cp "$DIST/deb/$abi/rpds/rpds.$abi"-*.so "$LIB/rpds/"
+  done
   uv pip install --quiet --python "$BUILD_PYTHON" --target "$LIB" --no-deps .
 else
   "$BUILD_PYTHON" -m pip install --quiet --target "$LIB" .
+  LAST_PYTHON_MINOR="$PYTHON_MINOR"
 fi
+# Debian sorts a prerelease before its stable version; exclude that ABI too.
+NEXT_PYTHON_VERSION="$PYTHON_MAJOR.$((LAST_PYTHON_MINOR + 1))~"
 # Distutils metadata dirs are noise for end users; keep the code only.
 find "$LIB" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 

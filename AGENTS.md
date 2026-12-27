@@ -23,7 +23,7 @@ tests prove parsing logic, not that YouTube Music accepts an action.
 ```sh
 scripts/check.sh        # the one command to run before committing: tsc + eslint +
                         # vitest, ruff + pytest, shellcheck
-scripts/build.sh        # multi-target build → dist/ (wheel, deb, flatpak, macos;
+scripts/build.sh        # multi-target build → dist/ (wheel, deb, rpm, flatpak, macos;
                         # --install copies both apps to /Applications)
 npm start               # build the page bundle and run the app
 uv run amberfader --self-test  # installation check on the scripted test page

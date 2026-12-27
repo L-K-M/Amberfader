@@ -12,16 +12,20 @@ a small player with artwork, playback controls, likes, song search and
 skinnable faces. You sign in once in the YouTube Music window; the page then
 keeps running out of sight.
 
-Amberfader runs on Linux (deb or Flatpak) and on macOS with Apple silicon.
+Amberfader runs on Linux (deb, rpm or Flatpak) and on macOS with Apple silicon.
 
 ### Install on Linux
 
-Packages are attached to releases from 0.2.0 on, for x86_64. Download one
-from the [latest release](https://github.com/L-K-M/Amberfader/releases/latest).
+Packages are attached to releases, for x86_64. Download one from the
+[latest release](https://github.com/L-K-M/Amberfader/releases/latest).
 
-- **Ubuntu 24.04** (`amberfader_<version>_amd64.deb`): the deb needs the
-  Python 3.12 it was built for. Install it with
+- **Ubuntu 24.04 and later, Debian 13** (`amberfader_<version>_amd64.deb`):
+  the deb needs Python 3.12 to 3.15. Install it with
   `sudo apt install ./amberfader_<version>_amd64.deb`.
+- **Fedora, openSUSE Tumbleweed** (`amberfader-<version>-1.x86_64.rpm`): the
+  rpm needs the same Python versions and is not signed. Install it with
+  `sudo dnf install ./amberfader-<version>-1.x86_64.rpm` or
+  `sudo zypper install --allow-unsigned-rpm ./amberfader-<version>-1.x86_64.rpm`.
 - **Flatpak** (`amberfader_<version>.flatpak`): the bundle uses the KDE
   runtime from Flathub. Add Flathub once, then install the bundle:
 
@@ -134,7 +138,7 @@ npm ci                 # page bundle toolchain
 uv sync                # python env incl. PySide6 and Qt WebEngine
 npm start              # build the page bundle and run Amberfader
 scripts/check.sh       # typecheck + lint + unit tests, both languages
-scripts/build.sh       # wheel, .deb, .flatpak, macOS .dmg (skips what this
+scripts/build.sh       # wheel, .deb, .rpm, .flatpak, macOS .dmg (skips what this
                        # machine can't build; --install puts both apps in /Applications)
 ```
 

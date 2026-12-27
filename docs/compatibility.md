@@ -119,16 +119,21 @@ a song's player-bar cover was not observed here.
 | Format | Status |
 |---|---|
 | `.deb` | expected: `scripts/build-deb.sh` |
+| `.rpm` | expected: `scripts/build-rpm.sh` repacks the `.deb` with `rpm/amberfader.spec` |
 | `.flatpak` | expected: `scripts/build-flatpak.sh` installs the wheel on `io.qt.PySide.BaseApp//6.11` |
 | macOS `.dmg` | expected: `scripts/build-macos.sh` (PyInstaller, ad-hoc signed) |
 | AppImage / Snap | not planned |
 
 The `.deb` resolves its bundled Python wheels with the build host's
-`/usr/bin/python3` and requires that same Python minor version at runtime.
-For example, a Python 3.12 build declares `python3 (>= 3.12), python3 (<< 3.13~)`.
-The upper bound also excludes Python 3.13 prereleases with a different ABI.
-Build a package on a matching host for distributions using a different minor.
-Source installs keep the project's Python 3.11+ requirement.
+`/usr/bin/python3`, which is the oldest Python the package runs on. PySide6
+uses the stable ABI, so later versions load the same modules. Only `rpds-py`
+has one module per Python version; with uv, the build adds those up to
+Python 3.15. A build on Ubuntu 24.04 therefore declares
+`python3 (>= 3.12), python3 (<< 3.16~)`, and the upper bound also excludes
+Python 3.16 prereleases. PySide6's metadata ends at Python 3.14; CI runs the
+installed app's `--self-test` on 3.12, 3.13, 3.14 and 3.15. A build without uv
+serves only the build host's Python. Source installs keep the project's
+Python 3.11+ requirement.
 
 ## Resource budgets
 

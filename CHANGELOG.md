@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An `.rpm` for Fedora and openSUSE, repacked from the `.deb`.
+- The Flatpak carries its version, so software centers and `flatpak list` show
+  it.
 - The face editor is rebuilt as a Mac document app. Each face opens in its own
   window with an element sidebar, an Element/Face inspector with collapsible
   sections and color wells, and a symbol toolbar. Menus cover every command
@@ -40,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The `.deb` installs on every distribution with Python 3.12 to 3.15, such as
+  Ubuntu 26.04 and Debian 13, and no longer only with the Python of its build
+  machine.
 - The face editor no longer asks to save an unchanged copy of a template,
   such as the Amber Classic copy it starts with, when you open another face
   or close the editor.

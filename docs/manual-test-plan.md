@@ -103,8 +103,10 @@ Change a selector only with evidence from a live page:
 - [ ] The `.deb` installs; `amberfader` launches from the desktop menu and a
       terminal.
 - [ ] Inspect the `.deb` with `dpkg-deb --field PACKAGE.deb Depends`. Its Python
-      lower bound matches the bundled CPython wheel tags; the upper bound is
-      the next minor. Confirm the target's `/usr/bin/python3` uses that minor.
+      bounds match the `rpds.cpython-*.so` modules in `/opt/amberfader/lib/rpds`.
+      Confirm the target's `/usr/bin/python3` is one of them.
+- [ ] The `.rpm` installs on Fedora and openSUSE; `amberfader` launches from the
+      desktop menu and a terminal.
 - [ ] The `.flatpak` installs and launches; sign-in survives a restart.
 
 ## Linux Faces

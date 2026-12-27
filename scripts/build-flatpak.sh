@@ -57,7 +57,10 @@ uv tool run --python "$PYTHON_VERSION" pip download --quiet --only-binary=:all: 
   --dest "$SRC/wheels" -r "$SRC/requirements.txt"
 
 cp packaging/linux/"$APP_ID".desktop "$SRC/"
-cp packaging/flatpak/"$APP_ID".metainfo.xml "$SRC/"
+# Software centers and `flatpak list` read the version from the metainfo.
+VERSION="$(basename "$WHEEL" | sed -n 's/^amberfader-\([^-]*\)-.*\.whl$/\1/p')"
+sed -e "s|@VERSION@|${VERSION:-0}|" -e "s|@DATE@|$(date -u +%F)|" \
+  packaging/flatpak/"$APP_ID".metainfo.xml > "$SRC/$APP_ID.metainfo.xml"
 cp -r packaging/icons/hicolor "$SRC/"
 
 echo "-- flatpak-builder"
@@ -113,7 +116,6 @@ BDIC="$(find "$BUILD/files" -name '*.bdic' -print -quit)"
 echo "-- export"
 flatpak-builder --user --disable-rofiles-fuse --export-only --repo="$REPO" "$BUILD" "$MANIFEST"
 
-VERSION="$(basename "$WHEEL" | sed -n 's/^amberfader-\([^-]*\)-.*\.whl$/\1/p')"
 OUT="dist/amberfader_${VERSION:-local}.flatpak"
 flatpak build-bundle --runtime-repo="$FLATHUB_REPO" "$REPO" "$OUT" "$APP_ID"
 echo "-- built $OUT"
