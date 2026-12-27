@@ -2,12 +2,13 @@
 # Builds every Amberfader target and stages results in dist/.
 #
 # Usage: scripts/build.sh [target...] [--clean] [--check] [--install] [--run]
-#   targets: wheel deb flatpak macos   (default: all this machine can build)
+#   targets: wheel deb rpm flatpak macos   (default: all this machine can build)
 #   A missing toolchain skips a target on a default run, but fails when the
 #   target was named explicitly.
 #
 #   wheel    python wheel + sdist (uv build)            -> dist/*.whl, dist/*.tar.gz
 #   deb      per-user .deb packaging                    -> dist/amberfader_<ver>_*.deb
+#   rpm      that .deb, repacked                        -> dist/amberfader-<ver>-1.*.rpm
 #   flatpak  the wheel on Flathub's PySide BaseApp      -> dist/amberfader_<ver>.flatpak
 #   macos    Amberfader.app in an ad-hoc signed .dmg    -> dist/Amberfader-<ver>-macos-arm64.dmg
 #
@@ -18,8 +19,8 @@
 #   --run      launch the installed/built app (implies the macos target)
 #
 # Requirements: Node 22+ (page scripts, every target), Python 3.11+ + uv
-# (wheel), dpkg-deb (deb), flatpak + flatpak-builder + uv (flatpak, Linux
-# only; it installs its runtime and BaseApp from Flathub).
+# (wheel), dpkg-deb (deb, rpm), rpmbuild (rpm), flatpak + flatpak-builder + uv
+# (flatpak, Linux only; it installs its runtime and BaseApp from Flathub).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -60,7 +61,7 @@ if [[ $INSTALL -eq 1 || $RUN -eq 1 ]]; then
 fi
 
 if [[ ${#TARGETS[@]} -eq 0 ]]; then
-  TARGETS=(wheel deb flatpak macos)
+  TARGETS=(wheel deb rpm flatpak macos)
 else
   EXPLICIT=1
 fi
@@ -128,6 +129,21 @@ for target in "${TARGETS[@]}"; do
         OK+=("deb → $DIST/")
       else
         FAILED+=("deb")
+      fi
+      ;;
+    rpm)
+      echo "==> rpm (the .deb, repacked)"
+      if ! have dpkg-deb || ! have rpmbuild; then
+        skip_or_fail rpm "dpkg-deb or rpmbuild not installed"; continue
+      fi
+      deb=("$DIST"/amberfader_"$VERSION"_*.deb)
+      if [[ ! -f "${deb[0]}" ]]; then
+        skip_or_fail rpm "no .deb in $DIST; build that target first"; continue
+      fi
+      if scripts/build-rpm.sh "${deb[0]}" "$DIST"; then
+        OK+=("rpm → $DIST/")
+      else
+        FAILED+=("rpm")
       fi
       ;;
     flatpak)

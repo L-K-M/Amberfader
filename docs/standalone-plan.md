@@ -33,6 +33,7 @@ Build targets at the end:
 | --- | --- | --- | --- |
 | `wheel` | Linux, macOS | `dist/amberfader-<ver>-py3-none-any.whl`, sdist | Includes the page bundle. For developers and `pipx` users. |
 | `deb` | Linux (Ubuntu 24.04 in CI) | `dist/amberfader_<ver>_amd64.deb` | QtWebEngine inside, Chromium sandbox on, AppArmor profile for Ubuntu 23.10 and later. |
+| `rpm` | Linux | `dist/amberfader-<ver>-1.x86_64.rpm` | The deb's files for Fedora and openSUSE, without the AppArmor profile. |
 | `flatpak` | Linux | `dist/amberfader_<ver>.flatpak` | Built on Flathub's PySide BaseApp, renderer sandbox on; network and audio permissions. |
 | `macos` | macOS (Apple silicon) | `dist/Amberfader-<ver>-macos-arm64.dmg` | `.app` frozen with PyInstaller, ad-hoc signed, not notarized (D2). |
 
@@ -411,11 +412,12 @@ acceptance matrix passed on Linux and macOS.
 | `typescript` | ubuntu-24.04 | tsc, eslint, vitest, page bundle builds |
 | `python` | ubuntu-24.04 | ruff, pytest (offscreen), global menu over D-Bus, wheel contains the bundle |
 | `embedded` | ubuntu-24.04 | Bridge end to end in real QtWebEngine against the test page |
-| `deb` | ubuntu-24.04 | deb installs and self-tests with the sandbox on and the AppArmor restriction set |
+| `deb` | ubuntu-24.04 | deb installs and self-tests on Ubuntu 24.04, 26.04 and Debian 13, and with the sandbox on and the AppArmor restriction set |
+| `rpm` | ubuntu-24.04 | rpm installs and self-tests on Fedora and openSUSE Tumbleweed |
 | `flatpak` | ubuntu-24.04 | Flatpak builds from the wheel, installs, self-tests and hands a second launch over |
 | `macos` | macos-15 | Unit and e2e tests, frozen `.app` self-tests, `.dmg` uploaded |
 | `face-editor-macos` | macos-15 | Kept as is, or folded into `macos` |
-| Release | same jobs | Publishes `.deb`, `.flatpak`, `.dmg`, wheel and checksums |
+| Release | same jobs | Publishes `.deb`, `.rpm`, `.flatpak`, `.dmg` and checksums |
 
 Dependency updates: Dependabot (or Renovate) watches `uv.lock` for PySide6.
 Chromium security fixes reach Amberfader only through PySide6 releases, so a
