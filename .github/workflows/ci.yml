@@ -446,7 +446,7 @@ jobs:
       - name: Validate the AppStream metadata
         run: |
           sudo apt-get install -y -qq --no-install-recommends appstream >/dev/null
-          appstreamcli validate --no-net packaging/flatpak/ch.lkmc.amberfader.metainfo.xml
+          appstreamcli validate --no-net dist/flatpak/src/ch.lkmc.amberfader.metainfo.xml
 
       - name: Install the bundle and check its permissions
         run: |

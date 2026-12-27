@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- AppStream metadata for the Flatpak. project_license is Amberfader's own
      license (LICENSE); the bundled components' licenses are in
-     /app/share/doc/amberfader/Third-Party-Notices.txt. -->
+     /app/share/doc/amberfader/Third-Party-Notices.txt.
+     scripts/build-flatpak.sh fills in the version and the date. -->
 <component type="desktop-application">
   <id>ch.lkmc.amberfader</id>
   <metadata_license>CC0-1.0</metadata_license>
@@ -19,6 +20,7 @@
     <name>L-K-M</name>
   </developer>
   <url type="homepage">https://github.com/L-K-M/Amberfader</url>
+  <url type="bugtracker">https://github.com/L-K-M/Amberfader/issues</url>
   <launchable type="desktop-id">ch.lkmc.amberfader.desktop</launchable>
   <categories>
     <category>AudioVideo</category>
@@ -26,4 +28,8 @@
     <category>Music</category>
     <category>Player</category>
   </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
 </component>

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - An `.rpm` for Fedora and openSUSE, repacked from the `.deb`.
+- The Flatpak carries its version, so software centers and `flatpak list` show
+  it.
 - The face editor is rebuilt as a Mac document app. Each face opens in its own
   window with an element sidebar, an Element/Face inspector with collapsible
   sections and color wells, and a symbol toolbar. Menus cover every command
