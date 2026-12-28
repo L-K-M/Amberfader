@@ -22,7 +22,7 @@
 # (wheel), dpkg-deb (deb, rpm), rpmbuild (rpm), flatpak + flatpak-builder + uv
 # (flatpak, Linux only; it installs its runtime and BaseApp from Flathub).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   awk 'NR==1 && /^#!/ {next} /^#/ {sub(/^# ?/,""); print; next} {exit}' "$0"
@@ -169,16 +169,16 @@ for target in "${TARGETS[@]}"; do
         skip_or_fail macos "the macOS app builds on macOS"; continue
       fi
       # The freeze needs PyInstaller and the project importable from one
-      # interpreter. Prefer a python3 that already has PyInstaller; else
+      # interpreter. The bundled notices cover CPython 3.12. Use it or
       # bootstrap a venv with uv (uv.lock's versions and the same pin as CI,
       # which the bundled notices are checked for); else explain what's missing.
       PYTHON_BIN=""
-      if python3 -c "import PyInstaller" >/dev/null 2>&1; then
+      if python3 -c "import sys, PyInstaller; sys.exit(sys.version_info[:2] != (3, 12))" >/dev/null 2>&1; then
         PYTHON_BIN="python3"
       elif have uv; then
         VENV="$DIST/.macos-venv"
         echo "-- freeze env via uv (pyinstaller==6.22.3)"
-        if uv venv --quiet --python '>=3.11' "$VENV" &&
+        if uv venv --quiet --python 3.12 "$VENV" &&
            uv export --quiet --frozen --no-dev --no-emit-project --format requirements-txt \
              --output-file "$VENV/requirements.txt" &&
            uv pip install --quiet --python "$VENV/bin/python" --require-hashes -r "$VENV/requirements.txt" &&
@@ -189,7 +189,7 @@ for target in "${TARGETS[@]}"; do
           skip_or_fail macos "could not create the PyInstaller env via uv"; continue
         fi
       else
-        skip_or_fail macos "no python3 with PyInstaller and no uv to make one"; continue
+        skip_or_fail macos "no Python 3.12 with PyInstaller and no uv to make one"; continue
       fi
       page_scripts || { FAILED+=("macos"); continue; }
       if PYTHON="$PYTHON_BIN" scripts/build-macos.sh "$VERSION" "$DIST"; then
