@@ -49,6 +49,10 @@ interface EntryIdentity {
   kind: SearchResultRow["kind"];
 }
 
+function readsLike(a: EntryIdentity, b: EntryIdentity): boolean {
+  return a.title === b.title && a.kind === b.kind && a.artists.join(" ") === b.artists.join(" ");
+}
+
 export class SearchTimeoutError extends Error {
   constructor(message: string) {
     super(message);
@@ -358,23 +362,24 @@ export class SiteSearch {
     if (!identity || !resultId.startsWith(`${searchToken}/`)) {
       return { ok: false, error: "stale_result" };
     }
-    const rows = this.resultRows();
-    const matches: Element[] = [];
-    for (const el of rows) {
-      const resolved = this.resolveRow(el);
-      if (
-        resolved &&
-        resolved.title === identity.title &&
-        resolved.kind === identity.kind &&
-        (identity.artists.length === 0 ||
-          resolved.artists.join(" ") === identity.artists.join(" "))
-      ) {
-        matches.push(el);
-      }
+    const matches: { el: Element; row: EntryIdentity }[] = [];
+    for (const el of this.resultRows()) {
+      const row = this.resolveRow(el);
+      if (!row) continue;
+      // Artists that were missing from the list may have loaded since.
+      const listed = identity.artists.length === 0 ? { ...row, artists: [] } : row;
+      if (readsLike(listed, identity)) matches.push({ el, row });
     }
-    if (matches.length !== 1) return { ok: false, error: "Result is missing or ambiguous; search again" };
+    const [match] = matches;
+    // The row left may belong to another result that read like the chosen one,
+    // or that reads like this row.
+    const mistakable = match !== undefined && [...this.entries].some(([id, entry]) =>
+      id !== resultId && (readsLike(entry, identity) || readsLike(entry, match.row)));
+    if (!match || matches.length !== 1 || mistakable) {
+      return { ok: false, error: "Result is missing or ambiguous; search again" };
+    }
 
-    return { ok: true, row: matches[0]! };
+    return { ok: true, row: match.el };
   }
 
   async prepareRadio(searchToken: string, resultId: string, deadlineMs: number): Promise<RadioPreparation> {
