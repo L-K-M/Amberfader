@@ -167,6 +167,30 @@ describe("SiteSearch", () => {
     expect(click).not.toHaveBeenCalled();
   });
 
+  it("tells a result without artists from a fuller one with the same title", async () => {
+    for (const gone of [0, 1]) {
+      pageShell();
+      const search = new SiteSearch(document);
+      const { token, promise } = search.search("q", 500);
+      addRows(1);
+      const full = document.querySelector("ytmusic-responsive-list-item-renderer")!;
+      const bare = full.cloneNode(true) as Element;
+      bare.querySelector(".subtitle")!.remove();
+      full.before(bare);
+      const { results } = await promise;
+      expect(results.map((result) => result.artists.length > 0)).toEqual([false, true]);
+
+      const rows = [bare, full];
+      rows[gone]!.remove();
+      const click = vi.fn();
+      rows[1 - gone]!.addEventListener("click", click);
+
+      // Only the bare row itself can be the result that was chosen.
+      expect(search.playResult(token, results[0]!.resultId).ok).toBe(gone === 1);
+      expect(click).toHaveBeenCalledTimes(gone);
+    }
+  });
+
   it("still plays a distinct result after the site redraws its row", async () => {
     const { search, token, rows, result } = await radioSearch();
     const redrawn = rows[0]!.cloneNode(true) as Element;

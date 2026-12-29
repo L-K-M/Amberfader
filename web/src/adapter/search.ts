@@ -49,10 +49,8 @@ interface EntryIdentity {
   kind: SearchResultRow["kind"];
 }
 
-// Whether a row with this text would be taken for the listed result.
-function looksLike(row: EntryIdentity, identity: EntryIdentity): boolean {
-  return row.title === identity.title && row.kind === identity.kind &&
-    (identity.artists.length === 0 || row.artists.join(" ") === identity.artists.join(" "));
+function readsLike(a: EntryIdentity, b: EntryIdentity): boolean {
+  return a.title === b.title && a.kind === b.kind && a.artists.join(" ") === b.artists.join(" ");
 }
 
 export class SearchTimeoutError extends Error {
@@ -364,18 +362,24 @@ export class SiteSearch {
     if (!identity || !resultId.startsWith(`${searchToken}/`)) {
       return { ok: false, error: "stale_result" };
     }
-    // Two results that read the same when they were listed stay ambiguous
-    // after one of their rows is gone: the row left may be the other song.
-    const listed = [...this.entries.values()].filter((entry) => looksLike(entry, identity));
-    const matches = this.resultRows().filter((el) => {
+    const matches: { el: Element; row: EntryIdentity }[] = [];
+    for (const el of this.resultRows()) {
       const row = this.resolveRow(el);
-      return row !== null && looksLike(row, identity);
-    });
-    if (listed.length !== 1 || matches.length !== 1) {
+      if (!row) continue;
+      // Artists that were missing from the list may have loaded since.
+      const listed = identity.artists.length === 0 ? { ...row, artists: [] } : row;
+      if (readsLike(listed, identity)) matches.push({ el, row });
+    }
+    const [match] = matches;
+    // The row left may belong to another result that read like the chosen one,
+    // or that reads like this row.
+    const mistakable = match !== undefined && [...this.entries].some(([id, entry]) =>
+      id !== resultId && (readsLike(entry, identity) || readsLike(entry, match.row)));
+    if (!match || matches.length !== 1 || mistakable) {
       return { ok: false, error: "Result is missing or ambiguous; search again" };
     }
 
-    return { ok: true, row: matches[0]! };
+    return { ok: true, row: match.el };
   }
 
   async prepareRadio(searchToken: string, resultId: string, deadlineMs: number): Promise<RadioPreparation> {
