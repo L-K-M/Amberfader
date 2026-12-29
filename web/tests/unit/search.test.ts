@@ -149,6 +149,35 @@ describe("SiteSearch", () => {
     expect(clicks).toEqual(["Song 1"]);
   });
 
+  it("does not play a lookalike when the chosen one of two identical results is gone", async () => {
+    pageShell();
+    const search = new SiteSearch(document);
+    const { token, promise } = search.search("q", 500);
+    addRows(1);
+    const first = document.querySelector("ytmusic-responsive-list-item-renderer")!;
+    const second = first.cloneNode(true) as Element;
+    first.after(second);
+    const { results } = await promise;
+    const click = vi.fn();
+    first.addEventListener("click", click);
+
+    second.remove();
+
+    expect(search.playResult(token, results[1]!.resultId).ok).toBe(false);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("still plays a distinct result after the site redraws its row", async () => {
+    const { search, token, rows, result } = await radioSearch();
+    const redrawn = rows[0]!.cloneNode(true) as Element;
+    rows[0]!.replaceWith(redrawn);
+    const click = vi.fn();
+    redrawn.addEventListener("click", click);
+
+    expect(search.playResult(token, result.results[0]!.resultId).ok).toBe(true);
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects stale result handles after cancellation", async () => {
     pageShell();
     const s = new SiteSearch(document);

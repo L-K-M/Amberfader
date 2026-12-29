@@ -49,6 +49,12 @@ interface EntryIdentity {
   kind: SearchResultRow["kind"];
 }
 
+// Whether a row with this text would be taken for the listed result.
+function looksLike(row: EntryIdentity, identity: EntryIdentity): boolean {
+  return row.title === identity.title && row.kind === identity.kind &&
+    (identity.artists.length === 0 || row.artists.join(" ") === identity.artists.join(" "));
+}
+
 export class SearchTimeoutError extends Error {
   constructor(message: string) {
     super(message);
@@ -358,21 +364,16 @@ export class SiteSearch {
     if (!identity || !resultId.startsWith(`${searchToken}/`)) {
       return { ok: false, error: "stale_result" };
     }
-    const rows = this.resultRows();
-    const matches: Element[] = [];
-    for (const el of rows) {
-      const resolved = this.resolveRow(el);
-      if (
-        resolved &&
-        resolved.title === identity.title &&
-        resolved.kind === identity.kind &&
-        (identity.artists.length === 0 ||
-          resolved.artists.join(" ") === identity.artists.join(" "))
-      ) {
-        matches.push(el);
-      }
+    // Two results that read the same when they were listed stay ambiguous
+    // after one of their rows is gone: the row left may be the other song.
+    const listed = [...this.entries.values()].filter((entry) => looksLike(entry, identity));
+    const matches = this.resultRows().filter((el) => {
+      const row = this.resolveRow(el);
+      return row !== null && looksLike(row, identity);
+    });
+    if (listed.length !== 1 || matches.length !== 1) {
+      return { ok: false, error: "Result is missing or ambiguous; search again" };
     }
-    if (matches.length !== 1) return { ok: false, error: "Result is missing or ambiguous; search again" };
 
     return { ok: true, row: matches[0]! };
   }
