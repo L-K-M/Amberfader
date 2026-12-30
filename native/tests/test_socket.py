@@ -69,7 +69,9 @@ def test_stale_socket_removed_live_socket_not(xdg, qapp, qtlocal):
     # Live listener -> a new server must refuse, not steal the path.
     live = socket.socket(socket.AF_UNIX)
     live.bind(path)
-    live.listen(1)
+    # The explicit probe and LocalServer.listen() each connect. Nothing
+    # accepts either connection here, so both must fit in the queue.
+    live.listen(2)
     try:
         assert path_has_live_owner(path)
         thief = qtlocal.LocalServer(path)

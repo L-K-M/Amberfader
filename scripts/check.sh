@@ -2,13 +2,13 @@
 # Runs every check the repo has, in both languages:
 #   TS: tsc --noEmit, eslint, vitest; builds the embedded page bundle
 #   Python: ruff (if present), pytest (via uv run or .venv)
-#   shellcheck on scripts/* (if present)
+#   ShellCheck on scripts/* (if present)
 #   schema sync: the bundled copy in native/amberfader/schema must be
 #   byte-identical to protocol/schemas/envelope.schema.json
 #
 # Usage: scripts/check.sh
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 FAILED=0
 step() { echo; echo "==> $*"; }
@@ -55,4 +55,8 @@ else
 fi
 
 echo
-[[ $FAILED -eq 0 ]] && echo "==> check: all green" || { echo "==> check: failures above"; exit 1; }
+if [[ $FAILED -ne 0 ]]; then
+  echo "==> check: failures above"
+  exit 1
+fi
+echo "==> check: all green"

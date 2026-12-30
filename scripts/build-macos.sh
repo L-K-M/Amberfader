@@ -6,7 +6,7 @@
 #
 # Usage: scripts/build-macos.sh <version> <dist-dir>
 # Needs: macOS on Apple silicon, Xcode command line tools (iconutil, sips,
-# codesign, hdiutil), a Python 3.11+ environment with PyInstaller and this
+# codesign, hdiutil), a Python 3.12 environment with PyInstaller and this
 # project installed (PYTHON selects it; default python3), and the page
 # scripts built (npm run build).
 set -euo pipefail
@@ -67,6 +67,20 @@ done
 ln -s /Applications "$STAGE/Applications"
 OUT="$DIST/Amberfader-${VERSION}-macos-arm64.dmg"
 rm -f "$OUT"
-hdiutil create -volname Amberfader -srcfolder "$STAGE" -ov -format UDZO "$OUT" >/dev/null
+# macOS runners can briefly report a busy resource while creating the image.
+for attempt in 1 2 3; do
+  if hdiutil create -volname Amberfader -srcfolder "$STAGE" -ov -format UDZO "$OUT" \
+      >/dev/null 2>"$WORK/hdiutil.err"; then
+    cat "$WORK/hdiutil.err" >&2
+    break
+  else
+    status=$?
+  fi
+  cat "$WORK/hdiutil.err" >&2
+  if [[ $attempt -eq 3 ]] || ! grep -Fq 'create failed - Resource busy' "$WORK/hdiutil.err"; then
+    exit "$status"
+  fi
+  sleep "$((attempt * 2))"
+done
 (cd "$DIST" && shasum -a 256 "$(basename "$OUT")" > "$(basename "$OUT").sha256")
 echo "-- built $OUT"
