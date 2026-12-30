@@ -539,17 +539,19 @@ class MainWindow(QMainWindow):
         self._playback.setToolTip(f"Playback: {status}")
         self._play.setText("⏸" if playing else "▶")
         self._play.setProperty("playing", playing)
-        self._play.setProperty("pending", self._pending_transport)
-        self._play.style().unpolish(self._play)
-        self._play.style().polish(self._play)
-
-        self._play.setEnabled(
-            not self._pending_transport and (("pause" if playing else "play") in caps)
-        )
+        self._render_transport_pending()
         self._prev.setEnabled("previous" in caps)
         self._next.setEnabled("next" in caps)
         self._seek.setEnabled("seek" in caps and bool(state.get("durationSeconds")))
         self._vol.setEnabled("volume" in caps)
+        volume = state.get("volume")
+        if (
+            not self._vol.isSliderDown()
+            and isinstance(volume, int | float)
+            and not isinstance(volume, bool)
+            and 0 <= volume <= 1
+        ):
+            self._vol.setValue(round(volume * 100))
         self._btn_show.setEnabled(True)
         self._btn_hide.setEnabled(True)
         self._render_like()
@@ -673,13 +675,18 @@ class MainWindow(QMainWindow):
         self._play.setProperty("pending", self._pending_transport)
         self._play.style().unpolish(self._play)
         self._play.style().polish(self._play)
-        self._play.setEnabled(False)
+        state = self._state or {}
+        action = "pause" if state.get("status") == "playing" else "play"
+        self._play.setEnabled(
+            not self._pending_transport and action in (state.get("capabilities") or [])
+        )
         self._sync_menu_actions()
 
     def command_settled(self) -> None:
+        # A reply carries no new playback position. Keep the clock anchored
+        # to the last player sample while refreshing the transport controls.
         self._pending_transport = False
-        if self._state:
-            self.apply_state(self._state)
+        self._render_transport_pending()
 
     def _toggle_like(self) -> None:
         st = self._state or {}

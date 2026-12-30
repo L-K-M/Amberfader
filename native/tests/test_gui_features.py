@@ -318,3 +318,42 @@ def test_new_binding_disables_heart_and_mix_until_fresh_state(window):
     assert w._like.text() == "♡?"
     assert w._search._token is None
     assert not w._search._btn_radio.isEnabled()
+
+
+def test_reported_volume_follows_player_without_interrupting_a_drag(window):
+    w, sent = window
+    w.apply_state(_state(volume=0.31, capabilities=["volume"]))
+    assert w._vol.value() == 31
+    assert sent == []
+    w._vol.setSliderDown(True)
+    w._vol.setValue(64)
+    w.apply_state(_state(volume=0.25, capabilities=["volume"]))
+    assert w._vol.value() == 64
+    w._vol.setSliderDown(False)
+    assert sent == [("player.setVolume", {"volume": 0.64})]
+    w.apply_state(_state(volume=None))
+    assert w._vol.value() == 64
+    w.apply_state(_state(volume=0, capabilities=["volume"]))
+    assert w._vol.value() == 0
+    assert len(sent) == 1
+
+
+def test_command_response_does_not_restart_position_clock(window):
+    class Clock:
+        def __init__(self):
+            self.ms = 2000
+
+        def start(self):
+            self.ms = 0
+
+        def elapsed(self):
+            return self.ms
+
+    w, _ = window
+    w.apply_state(_state(status="playing"))
+    w._toggle_play()
+    w._state_at = Clock()
+    assert w._interpolated() == 12
+    w.command_settled()
+    assert w._interpolated() == 12
+    assert w._play.isEnabled()
